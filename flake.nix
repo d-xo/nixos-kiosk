@@ -5,11 +5,17 @@
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
   };
 
-  outputs = { self, nixpkgs }: {
-
-    packages.x86_64-linux.hello = nixpkgs.legacyPackages.x86_64-linux.hello;
-
-    packages.x86_64-linux.default = self.packages.x86_64-linux.hello;
-
+  outputs = inputs@{ self, nixpkgs, ... }: {
+    nixosConfigurations.kiosk = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      specialArgs = { inherit inputs; flake = self; };
+      modules = [
+        ./src/kiosk.nix
+        ({...}: {
+          isoImage.squashfsCompression = "lz4";
+          services.qemuGuest.enable = true;
+        })
+      ];
+    };
   };
 }
